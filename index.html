@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderneta de Fiados</title>
+<meta name="theme-color" content="#0f6b4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Total a receber</h1>
+<p id="total">—</p>
+<nav><button type="button" id="tabA" aria-pressed="true">Fiados</button><button type="button" id="tabM" aria-pressed="false">Resumo do mês</button></nav>
+<section id="telaA">
+<div id="alertas"></div>
+<form id="form">
+<label>Data do pedido<input id="data" type="date" required></label>
+<label>Quem comprou<input id="nome" list="nomes" required maxlength="60" autocomplete="off"></label>
+<datalist id="nomes"></datalist>
+<label>O que pediu<input id="item" required maxlength="120" placeholder="Ex.: 1 x-salada e 1 suco"></label>
+<label>Valor (R$)<input id="valor" required inputmode="decimal" placeholder="0,00" maxlength="10"></label>
+<button class="main" id="anotar" disabled>Anotar fiado</button>
+</form>
+<p id="msg" role="status"></p>
+<div id="lista"></div>
+</section>
+<section id="telaM" hidden>
+<label>Mês<input id="mes" type="month"></label>
+<div id="resumo"></div>
+</section>
+<h2>Cópia de segurança</h2>
+<p>Os fiados ficam só neste celular. Salve uma cópia toda semana.</p>
+<button type="button" id="salvar">Salvar cópia</button>
+<label>Restaurar uma cópia<input type="file" id="restaurar" accept=".json,application/json"></label>
+<p id="copiaMsg" role="status"></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
