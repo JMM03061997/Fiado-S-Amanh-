@@ -12,22 +12,26 @@ const abertos=new Set();
 const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 const quandoTxt=t=>new Date(t).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
 const dias=t=>Math.max(0,Math.round((Date.parse(iso(new Date()))-Date.parse(iso(new Date(t))))/864e5));
-const nivel=d=>d>=30?30:d>=15?15:d>=7?7:0;
 const soma=l=>l.reduce((a,p)=>a+p.centavos,0);
 $('data').value=$('data').max=iso(new Date());$('mes').value=iso(new Date()).slice(0,7);
 function aba(m){$('telaA').hidden=m;$('telaM').hidden=!m;$('tabA').setAttribute('aria-pressed',!m);$('tabM').setAttribute('aria-pressed',m)}
 $('tabA').onclick=()=>aba(false);$('tabM').onclick=()=>aba(true);$('mes').onchange=()=>resumo();
-function barra(rotulo,v,max,cor){const l=el('div',rotulo,'linha'),b=el('div','','barra'),i=el('i');i.style.width=(max?v/max*60:0)+'%';i.style.background='var('+cor+')';b.append(i,el('span',brl(v)));l.append(b);return l}
+function quadro(t,...f){const q=el('div','','quadro');q.append(el('h2',t),...f);return q}
+function legenda(cor,txt){const l=el('div','','leg'),i=el('i');i.style.background='var('+cor+')';l.append(i,el('span',txt));return l}
 function resumo(){
  const m=$('mes').value||iso(new Date()).slice(0,7),no=t=>t&&iso(new Date(t)).startsWith(m);
  const vend=pedidos.filter(p=>no(p.quando)),rec=pedidos.filter(p=>p.pago&&no(p.pagoEm));
+ const total=soma(vend),pago=soma(vend.filter(p=>p.pago)),pct=total?Math.round(pago/total*100):0;
+ let pizza;
+ if(total){const c=el('div','','pizza'),x=pago/total*100;c.style.background='conic-gradient(var(--s2) 0 '+x+'%,var(--s1) '+x+'% 100%)';c.setAttribute('role','img');c.setAttribute('aria-label',pct+'% pago');
+  pizza=quadro('Fiados feitos neste mês: '+brl(total),c,legenda('--s2','Já pago: '+brl(pago)+' ('+pct+'%)'),legenda('--s1','Falta pagar: '+brl(total-pago)+' ('+(100-pct)+'%)'))}
+ else pizza=quadro('Fiados feitos neste mês',el('p','Nenhum fiado neste mês.'));
  const fim=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),sem=[];
- for(let a=1;a<=fim;a+=7){const b=Math.min(a+6,fim),em=t=>{const d=new Date(t).getDate();return d>=a&&d<=b};sem.push({a,b,v:soma(vend.filter(p=>em(p.quando))),r:soma(rec.filter(p=>em(p.pagoEm)))})}
- const max=Math.max(...sem.flatMap(x=>[x.v,x.r]));
- const out=[el('h2','Vendido fiado no mês: '+brl(soma(vend))),el('h2','Recebido no mês: '+brl(soma(rec))),el('h2','Semana por semana')];
- for(const x of sem){const d=el('div','','sem');d.append(el('strong','Dias '+x.a+' a '+x.b),barra('Vendido fiado',x.v,max,'--s1'),barra('Recebido',x.r,max,'--s2'));out.push(d)}
- const ab=pedidos.filter(p=>!p.pago),f=[['Até 6 dias',0],['7 a 14 dias',7],['15 a 29 dias',15],['30 dias ou mais',30]].map(([n,k])=>[n,soma(ab.filter(p=>nivel(dias(p.quando))===k))]);
- out.push(el('h2','Em aberto hoje, por tempo sem pagar'),...f.map(([n,v])=>barra(n,v,Math.max(...f.map(x=>x[1])),'--s1')));
+ for(let a=1;a<=fim;a+=7){const b=Math.min(a+6,fim),em=t=>{const d=new Date(t).getDate();return d>=a&&d<=b};sem.push({n:a+'–'+b,v:soma(vend.filter(p=>em(p.quando))),r:soma(rec.filter(p=>em(p.pagoEm)))})}
+ const max=Math.max(1,...sem.flatMap(x=>[x.v,x.r])),cols=el('div','','cols'),tab=el('table');
+ const linha=(c,t)=>{const tr=el('tr');tr.append(...c.map(v=>el(t,v)));tab.append(tr)};linha(['Dias','Saiu fiado','Entrou'],'th');
+ for(const x of sem){const c=el('div','','col'),p=el('div','','par');for(const [v,cor] of [[x.v,'--s1'],[x.r,'--s2']]){const i=el('i');i.style.height=(v?Math.max(2,v/max*100):0)+'%';i.style.background='var('+cor+')';i.title=brl(v);p.append(i)}c.append(p,el('span',x.n));cols.append(c);linha([x.n,brl(x.v),brl(x.r)],'td')}
+ const out=[pizza,quadro('Semana por semana',cols,legenda('--s1','Saiu fiado: '+brl(total)),legenda('--s2','Entrou de pagamento: '+brl(soma(rec))),tab)];
  out.push(el('h2','Pagamentos recebidos no mês'));
  if(!rec.length)out.push(el('p','Nenhum pagamento neste mês.'));
  for(const p of rec.sort((a,b)=>b.pagoEm-a.pagoEm)){const d=el('div','','ped');d.append(el('div',p.nome+' · '+brl(p.centavos)),el('small',p.item),el('small','Pediu: '+quandoTxt(p.quando)),el('small','Pagou: '+quandoTxt(p.pagoEm)),botao('Desfazer pagamento',()=>col.doc(p.id).update({pago:false,pagoEm:null})));out.push(d)}
@@ -41,13 +45,13 @@ function render(){
  $('lista').replaceChildren(...[...g].sort((a,b)=>a[1].nome.localeCompare(b[1].nome,'pt-BR')).map(([k,c])=>{
   const d=el('details','','cli');d.open=abertos.has(k);d.ontoggle=()=>d.open?abertos.add(k):abertos.delete(k);
   const s=el('summary'),n=el('span',c.nome),dd=dias(Math.min(...c.itens.map(p=>p.quando)));
-  n.append(el('small',nivel(dd)?'⚠ Alerta de '+nivel(dd)+' dias: '+dd+' dias sem pagar':dd+' dia(s) em aberto',nivel(dd)?'alerta':'alerta ok'));s.append(n,el('b',brl(c.soma)));d.append(s);
+  n.append(el('small',dd===0?'Pedido de hoje':(dd>=7?'⚠ ':'')+dd+(dd===1?' dia':' dias')+' sem pagar',dd>=7?'alerta':'alerta ok'));s.append(n,el('b',brl(c.soma)));d.append(s);
   for(const p of c.itens.sort((a,b)=>a.quando-b.quando)){
    const r=el('div','','ped');r.append(el('div',p.item+' · '+brl(p.centavos)),el('small',quandoTxt(p.quando)));
    const a=el('div','','acoes');a.append(botao('Pagou',()=>col.doc(p.id).update({pago:true,pagoEm:Date.now()})),botao('Apagar',()=>col.doc(p.id).delete()));r.append(a);d.append(r)}
   const t=botao('Pagou tudo ('+brl(c.soma)+')',async()=>{const em=Date.now();for(const p of c.itens)await col.doc(p.id).update({pago:true,pagoEm:em})});t.className='tudo main';d.append(t);
   return d}));
- $('alertas').replaceChildren(...[30,15,7].flatMap(k=>{const q=[...g.values()].filter(c=>nivel(dias(Math.min(...c.itens.map(p=>p.quando))))===k);return q.length?[el('div','⚠ '+k+' dias ou mais: '+q.map(c=>c.nome).join(', '))]:[]}));
+ $('alertas').replaceChildren(...[...g.values()].map(c=>({n:c.nome,v:c.soma,d:dias(Math.min(...c.itens.map(p=>p.quando)))})).filter(x=>x.d>=7).sort((a,b)=>b.d-a.d).map(x=>el('div','⚠ '+x.n+' não paga há '+x.d+' dias · '+brl(x.v))));
  resumo();
  $('msg').textContent=g.size?'Toque no nome para ver os pedidos.':'Ninguém devendo. Anote o primeiro fiado acima.';
 }
