@@ -1,43 +1,224 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JM Lanches</title>
-<meta name="theme-color" content="#0f6b4f">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ea580c" />
+  <meta name="description" content="JTM Lanches - Controle de Fiados e Vendas" />
+  <title>JTM Lanches • Controle de Fiados & Vendas</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<main>
-<header><div class="logo">JM</div><div><h1>JM Lanches</h1><span>Caderneta de Fiados</span></div></header>
-<div class="caixa"><span>Total a receber</span><p id="total">—</p></div>
-<nav><button type="button" id="tabA" aria-pressed="true">Fiados</button><button type="button" id="tabM" aria-pressed="false">Resumo do mês</button></nav>
-<section id="telaA">
-<div id="alertas"></div>
-<form id="form">
-<label>Data do pedido<input id="data" type="date" required></label>
-<label>Quem comprou<input id="nome" list="nomes" required maxlength="60" autocomplete="off"></label>
-<datalist id="nomes"></datalist>
-<label>O que pediu<input id="item" required maxlength="120" placeholder="Ex.: 1 x-salada e 1 suco"></label>
-<label>Valor (R$)<input id="valor" required inputmode="decimal" placeholder="0,00" maxlength="10"></label>
-<button class="main" id="anotar" disabled>Anotar fiado</button>
-</form>
-<p id="msg" role="status"></p>
-<div id="lista"></div>
-</section>
-<section id="telaM" hidden>
-<label>Mês<input id="mes" type="month"></label>
-<div id="resumo"></div>
-</section>
-<h2>Cópia de segurança</h2>
-<p>Os fiados ficam só neste celular. Salve uma cópia toda semana.</p>
-<button type="button" id="salvar">Salvar cópia</button>
-<label>Restaurar uma cópia<input type="file" id="restaurar" accept=".json,application/json"></label>
-<p id="copiaMsg" role="status"></p>
-</main>
-<script src="app.js"></script>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🍔</div>
+        <div class="brand-text">
+          <h1>JTM Lanches</h1>
+          <span class="brand-sub">Caderno Digital • Fiados & Vendas</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnExportBackup" class="icon-btn" title="Exportar Backup (JSON)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <label for="inputImportBackup" class="icon-btn" title="Restaurar Backup (JSON)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </label>
+        <input type="file" id="inputImportBackup" accept=".json" hidden />
+      </div>
+    </header>
+
+    <!-- FILTRO DE MÊS -->
+    <section class="month-bar">
+      <div class="month-selector">
+        <button id="prevMonth" class="nav-arrow" aria-label="Mês anterior">‹</button>
+        <div class="month-display">
+          <span class="month-label">Período de Referência</span>
+          <strong id="currentMonthLabel">Novembro 2026</strong>
+        </div>
+        <button id="nextMonth" class="nav-arrow" aria-label="Próximo mês">›</button>
+      </div>
+      <button id="btnAllTime" class="pill-toggle" data-active="false">Ver Tudo</button>
+    </section>
+
+    <!-- CARDS DE RESUMO (KPIs) -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-total">
+        <div class="kpi-header">
+          <span class="kpi-icon">💰</span>
+          <span class="kpi-title">Total Vendido</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalVendido">R$ 0,00</div>
+        <div class="kpi-meta"><span id="kpiQtdPedidos">0</span> pedidos anotados</div>
+      </div>
+
+      <div class="kpi-card kpi-paid">
+        <div class="kpi-header">
+          <span class="kpi-icon">✅</span>
+          <span class="kpi-title">Já Foi Pago</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalPago">R$ 0,00</div>
+        <div class="kpi-meta"><span id="kpiPctPago">0%</span> recebido</div>
+      </div>
+
+      <div class="kpi-card kpi-pending">
+        <div class="kpi-header">
+          <span class="kpi-icon">⏳</span>
+          <span class="kpi-title">Falta Receber</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalPendente">R$ 0,00</div>
+        <div class="kpi-meta"><span id="kpiQtdPendentes">0</span> em aberto</div>
+      </div>
+    </section>
+
+    <!-- NAVEGAÇÃO POR ABAS -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="pedidos">📋 Pedidos & Fiados</button>
+      <button class="tab-btn" data-tab="graficos">📊 Gráficos & Relatório</button>
+      <button class="tab-btn" data-tab="clientes">👥 Por Cliente</button>
+    </nav>
+
+    <!-- ABA 1: PEDIDOS -->
+    <main id="tab-pedidos" class="tab-panel active">
+      <div class="toolbar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Buscar cliente ou lanche..." />
+        </div>
+        <div class="filter-pills">
+          <button class="filter-chip active" data-status="todos">Todos</button>
+          <button class="filter-chip" data-status="pendente">Em Aberto</button>
+          <button class="filter-chip" data-status="pago">Pagos</button>
+        </div>
+      </div>
+
+      <div id="ordersList" class="orders-list"></div>
+    </main>
+
+    <!-- ABA 2: GRÁFICOS -->
+    <section id="tab-graficos" class="tab-panel">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Pago vs. Não Pago</h3>
+            <span class="badge-period" id="piePeriodBadge">Mês atual</span>
+          </div>
+          <div class="chart-canvas-wrap pie-wrap">
+            <canvas id="pieChartStatus"></canvas>
+          </div>
+          <div class="chart-legend-custom" id="pieLegendCustom"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h3>Vendas por Mês (Últimos 6 meses)</h3>
+            <span class="badge-period">Histórico</span>
+          </div>
+          <div class="chart-canvas-wrap bar-wrap">
+            <canvas id="barChartMonthly"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-banner">
+        <div>
+          <span class="summary-label">Resumo Geral Acumulado (Todos os Meses)</span>
+          <strong class="summary-big" id="allTimeTotalText">R$ 0,00</strong>
+        </div>
+        <div class="summary-pills">
+          <span class="s-pill paid" id="allTimePaidPill">Pago: R$ 0,00</span>
+          <span class="s-pill pending" id="allTimePendingPill">Fiado: R$ 0,00</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: POR CLIENTE -->
+    <section id="tab-clientes" class="tab-panel">
+      <div id="clientsList" class="clients-list"></div>
+    </section>
+
+    <!-- BOTÃO FLUTUANTE NOVO PEDIDO -->
+    <button id="fabNewOrder" class="fab" aria-label="Anotar novo pedido">
+      <span>+</span> Anotar Pedido
+    </button>
+  </div>
+
+  <!-- MODAL DE NOVO / EDITAR PEDIDO -->
+  <div id="orderModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modalTitle">Novo Pedido</h2>
+        <button id="closeModal" class="close-btn" aria-label="Fechar">✕</button>
+      </div>
+      <form id="orderForm" class="modal-form">
+        <input type="hidden" id="orderId" />
+
+        <div class="form-group">
+          <label for="clientName">Nome do Cliente *</label>
+          <input type="text" id="clientName" list="clientsDatalist" placeholder="Ex: João da Oficina" required autocomplete="off" />
+          <datalist id="clientsDatalist"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="orderItems">O que pediu? *</label>
+          <input type="text" id="orderItems" placeholder="Ex: 2 X-Salada + 1 Coca Lata" required />
+          <div class="quick-tags">
+            <button type="button" class="q-tag" data-add="X-Salada">+ X-Salada</button>
+            <button type="button" class="q-tag" data-add="X-Tudo">+ X-Tudo</button>
+            <button type="button" class="q-tag" data-add="Cachorro-Quente">+ Hot Dog</button>
+            <button type="button" class="q-tag" data-add="Refrigerante">+ Refri</button>
+            <button type="button" class="q-tag" data-add="Suco">+ Suco</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="orderValue">Valor Total (R$) *</label>
+            <input type="number" id="orderValue" step="0.01" min="0.01" placeholder="0,00" required />
+          </div>
+          <div class="form-group">
+            <label for="orderDate">Data *</label>
+            <input type="date" id="orderDate" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Situação do Pagamento</label>
+          <div class="status-switch">
+            <label class="radio-card pending-opt">
+              <input type="radio" name="orderStatus" value="pendente" checked />
+              <span>⏳ Fiado (Vai pagar depois)</span>
+            </label>
+            <label class="radio-card paid-opt">
+              <input type="radio" name="orderStatus" value="pago" />
+              <span>✅ Já Pagou na Hora</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="orderNote">Observação (opcional)</label>
+          <input type="text" id="orderNote" placeholder="Ex: Paga dia 5, sem cebola..." />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnCancelModal" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
