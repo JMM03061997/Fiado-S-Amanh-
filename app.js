@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'jtm_lanches_orders_v1';
+const STORAGE_KEY = 'jm_lanches_orders_v1';
+const LEGACY_KEYS = ['jtm_lanches_orders_v1'];
 
 const MONTHS_PT = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -15,42 +16,16 @@ let barChartInstance = null;
 
 function loadOrders() {
   try {
+    LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
   } catch (e) {
     console.error(e);
   }
-  // Exemplos iniciais para demonstração (podem ser apagados ou editados livremente)
-  const today = toISODate(new Date());
-  return [
-    {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + 1),
-      client: 'Carlos da Oficina',
-      items: '2 X-Tudo + 1 Coca-Cola 600ml',
-      value: 46.00,
-      date: today,
-      status: 'pendente',
-      note: 'Paga sexta-feira'
-    },
-    {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + 2),
-      client: 'Dona Maria (Salão)',
-      items: '1 X-Salada + 1 Suco de Laranja',
-      value: 24.50,
-      date: today,
-      status: 'pago',
-      note: 'Pago no Pix'
-    },
-    {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + 3),
-      client: 'Marcos Entregador',
-      items: '1 Cachorro-Quente Especial + 1 Guaraná',
-      value: 19.00,
-      date: today,
-      status: 'pendente',
-      note: ''
-    }
-  ];
+  return [];
 }
 
 function saveOrders() {
@@ -164,7 +139,7 @@ function renderOrdersList(periodOrders) {
     container.innerHTML = `
       <div class="empty-state">
         <div class="emoji">🍔</div>
-        <strong>Nenhum pedido encontrado</strong>
+        <strong>Nenhum pedido anotado</strong>
         <p>Toque em "+ Anotar Pedido" para registrar uma venda ou fiado.</p>
       </div>
     `;
@@ -403,7 +378,7 @@ window.deleteOrder = function(id) {
 window.openEditModal = function(id) {
   const order = orders.find(o => o.id === id);
   if (!order) return;
-  document.getElementById('modalTitle').textContent = 'Editar Pedido';
+  document.getElementById('modalTitle').textContent = 'Editar Pedido • JM Lanches';
   document.getElementById('orderId').value = order.id;
   document.getElementById('clientName').value = order.client;
   document.getElementById('orderItems').value = order.items;
@@ -415,7 +390,7 @@ window.openEditModal = function(id) {
 };
 
 function openNewModal() {
-  document.getElementById('modalTitle').textContent = 'Anotar Pedido • JTM Lanches';
+  document.getElementById('modalTitle').textContent = 'Anotar Pedido • JM Lanches';
   document.getElementById('orderForm').reset();
   document.getElementById('orderId').value = '';
   document.getElementById('orderDate').value = toISODate(new Date());
@@ -524,7 +499,7 @@ document.getElementById('btnExportBackup').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `jtm-lanches-backup-${toISODate(new Date())}.json`;
+  a.download = `jm-lanches-backup-${toISODate(new Date())}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Backup baixado! 💾');

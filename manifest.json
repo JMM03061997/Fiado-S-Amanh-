@@ -1,6 +1,6 @@
 {
-  "name": "JTM Lanches - Controle de Fiados & Vendas",
-  "short_name": "JTM Lanches",
+  "name": "JM Lanches - Controle de Fiados & Vendas",
+  "short_name": "JM Lanches",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#faf7f2",
